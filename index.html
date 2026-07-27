@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VTT — BabylonJS Virtual Tabletop</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="renderCanvas" tabindex="1"></canvas>
+
+<div id="loadingScreen" class="loading-screen">
+  <div class="loading-content">
+    <div class="loading-logo">⚔</div>
+    <div class="loading-text">Summoning the table&hellip;</div>
+    <div class="loading-bar"><div class="loading-fill"></div></div>
+  </div>
+</div>
+
+<!-- BabylonJS core + GUI (UMD CDN, no build step) -->
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/gui/babylon.gui.js"></script>
+
+<script src="js/config.js"></script>
+<script src="js/environment.js"></script>
+<script src="js/grid.js"></script>
+<script src="js/token.js"></script>
+<script src="js/dice.js"></script>
+<script src="js/gui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
