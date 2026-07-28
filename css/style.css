@@ -1,50 +1,53 @@
 html, body {
   margin: 0; padding: 0; overflow: hidden;
-  background: #05060a;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  color: #cdbf8e;
+  background: #d8c8a8;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #3a2a1e;
 }
 #renderCanvas {
   width: 100vw; height: 100vh; display: block;
   touch-action: none; outline: none;
 }
 
-/* ---- Loading screen ---- */
+/* ---- Loading screen — parchment ---- */
 .loading-screen {
   position: fixed; inset: 0;
-  background: radial-gradient(circle at 50% 40%, #14111c, #05060a 70%);
+  background: radial-gradient(circle at 50% 40%, #ede0c4, #c8b890 70%);
   display: flex; align-items: center; justify-content: center;
-  z-index: 1000; transition: opacity .8s ease;
+  z-index: 1000; transition: opacity .6s ease;
 }
 .loading-screen.hidden { opacity: 0; pointer-events: none; }
 .loading-content { text-align: center; }
 .loading-logo {
-  font-size: 64px; color: #e8c873;
-  text-shadow: 0 0 24px rgba(232,200,115,.6);
-  animation: pulse 1.6s ease-in-out infinite;
+  font-size: 56px; color: #8b4a3e;
+  font-family: Georgia, serif;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 .loading-text {
-  margin-top: 14px; letter-spacing: .18em;
-  text-transform: uppercase; font-size: 13px; color: #8a7f5a;
+  margin-top: 12px; letter-spacing: .2em;
+  text-transform: uppercase; font-size: 12px; color: #6a5a4a;
+  font-family: Georgia, serif;
 }
 .loading-bar {
-  margin: 18px auto 0; width: 220px; height: 3px;
-  background: #1a1822; border-radius: 2px; overflow: hidden;
+  margin: 16px auto 0; width: 200px; height: 2px;
+  background: #c8b890; overflow: hidden;
 }
 .loading-fill {
   height: 100%; width: 0%;
-  background: linear-gradient(90deg,#8a6d2f,#e8c873);
-  animation: load 2.2s ease forwards;
+  background: #8b4a3e;
+  animation: load 2s ease forwards;
 }
-@keyframes pulse { 0%,100%{opacity:.7} 50%{opacity:1} }
+@keyframes pulse { 0%,100%{opacity:.6} 50%{opacity:1} }
 @keyframes load { to { width: 100%; } }
 
-/* ---- Hint badge ---- */
+/* ---- Hint badge — ink on paper ---- */
 .hint {
   position: fixed; left: 18px; bottom: 14px; z-index: 5;
-  font-size: 12px; color: #6f6a52; letter-spacing: .04em;
-  background: rgba(8,8,14,.55); padding: 8px 12px;
-  border: 1px solid rgba(140,120,70,.25); border-radius: 6px;
-  pointer-events: none; backdrop-filter: blur(2px);
+  font-size: 12px; color: #3a2a1e; letter-spacing: .03em;
+  background: rgba(232,216,184,0.88);
+  padding: 8px 12px;
+  border: 1px solid rgba(58,42,28,0.3);
+  pointer-events: none;
+  font-family: Georgia, serif;
 }
-.hint b { color: #b8a86a; }
+.hint b { color: #8b4a3e; }

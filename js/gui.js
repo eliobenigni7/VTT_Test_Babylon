@@ -1,182 +1,131 @@
-// gui.js — Babylon GUI sidebar: token roster, dice button, fog controls, selection info
+// gui.js — BoxIt: paper sidebar, ink serif text, brass sharp-corner buttons, wax seal swatches
 VTT.Gui = (function () {
   var Gui = {};
   var ui;
 
   Gui.create = function (scene, cfg, envHandles) {
     var advancedTexture = BABYLON.GUI.AdvancedDynamicTexture.CreateFullscreenUI("UI", true, scene);
+    var P = cfg.paper;
 
-    // ---- Main panel (right sidebar) ----
+    // ---- Main panel (right sidebar — parchment) ----
     var panel = new BABYLON.GUI.StackPanel();
-    panel.width = "240px";
+    panel.width = "250px";
     panel.height = "100%";
     panel.paddingRight = "12px";
     panel.paddingTop = "12px";
     panel.paddingBottom = "12px";
     panel.horizontalAlignment = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
     panel.verticalAlignment = BABYLON.GUI.Control.VERTICAL_ALIGNMENT_TOP;
-    panel.background = "rgba(10,9,14,0.72)";
-    panel.color = "#cdbf8e";
+    panel.background = "rgba(232,216,184,0.92)";
+    panel.color = P.ink;
     panel.isPointerBlocker = true;
     advancedTexture.addControl(panel);
 
-    // Title
+    // Title — serif, ink
     var title = new BABYLON.GUI.TextBlock();
-    title.text = "⚔  VTT  ⚔";
-    title.height = "42px";
-    title.fontSize = 22;
-    title.color = "#e8c873";
+    title.text = "VTT";
+    title.height = "36px";
+    title.fontSize = 24;
+    title.color = P.ink;
+    title.fontFamily = "Georgia, 'Times New Roman', serif";
     title.fontStyle = "bold";
-    title.paddingTop = "8px";
-    title.paddingBottom = "8px";
+    title.paddingTop = "10px";
     panel.addControl(title);
 
-    // Subtitle
     var subtitle = new BABYLON.GUI.TextBlock();
-    subtitle.text = "BabylonJS Tabletop";
-    subtitle.height = "20px";
-    subtitle.fontSize = 11;
-    subtitle.color = "#8a7f5a";
+    subtitle.text = "Tabletop · BoxIt";
+    subtitle.height = "18px";
+    subtitle.fontSize = 12;
+    subtitle.color = P.inkLight;
+    subtitle.fontFamily = "Georgia, serif";
     subtitle.paddingBottom = "10px";
     panel.addControl(subtitle);
 
-    Gui._addSeparator(panel);
+    Gui._addSeparator(panel, P);
 
     // ---- Selected token info ----
     var selLabel = new BABYLON.GUI.TextBlock();
     selLabel.text = "— No token selected —";
     selLabel.id = "selLabel";
-    selLabel.height = "56px";
+    selLabel.height = "50px";
     selLabel.fontSize = 13;
-    selLabel.color = "#b8a86a";
+    selLabel.color = P.inkLight;
+    selLabel.fontFamily = "Georgia, serif";
     selLabel.textWrapping = true;
-    selLabel.paddingLeft = "8px";
-    selLabel.paddingRight = "8px";
+    selLabel.paddingLeft = "10px";
+    selLabel.paddingRight = "10px";
     selLabel.paddingBottom = "8px";
     panel.addControl(selLabel);
 
-    Gui._addSeparator(panel);
+    Gui._addSeparator(panel, P);
 
     // ---- Dice section ----
-    var diceHeader = new BABYLON.GUI.TextBlock();
-    diceHeader.text = "DICE";
-    diceHeader.height = "22px";
-    diceHeader.fontSize = 11;
-    diceHeader.color = "#6f6a52";
-    diceHeader.paddingLeft = "10px";
-    panel.addControl(diceHeader);
-
-    var diceBtn = BABYLON.GUI.Button.CreateSimpleButton("diceBtn", "Roll d20");
-    diceBtn.width = "200px";
-    diceBtn.height = "44px";
-    diceBtn.color = "#0a0a0f";
-    diceBtn.background = "#c4a04a";
-    diceBtn.fontSize = 16;
-    diceBtn.fontStyle = "bold";
-    diceBtn.paddingTop = "6px";
-    diceBtn.paddingBottom = "10px";
-    diceBtn.cornerRadius = 4;
+    Gui._addHeader(panel, "DICE", P);
+    var diceBtn = Gui._brassButton("diceBtn", "Roll d20", P);
     diceBtn.onPointerClickObservable.add(function () {
       VTT.Dice.rollD20(scene, cfg, envHandles, function (result) {
-        Gui.flash("Rolled: " + result + "!");
+        Gui.flash("Rolled: " + result, P);
       });
     });
     panel.addControl(diceBtn);
 
-    Gui._addSeparator(panel);
+    Gui._addSeparator(panel, P);
 
-    // ---- Fog of war controls ----
-    var fogHeader = new BABYLON.GUI.TextBlock();
-    fogHeader.text = "FOG OF WAR";
-    fogHeader.height = "22px";
-    fogHeader.fontSize = 11;
-    fogHeader.color = "#6f6a52";
-    fogHeader.paddingLeft = "10px";
-    panel.addControl(fogHeader);
-
-    var revealAllBtn = BABYLON.GUI.Button.CreateSimpleButton("revealAll", "Reveal All");
-    revealAllBtn.width = "200px";
-    revealAllBtn.height = "34px";
-    revealAllBtn.color = "#cdbf8e";
-    revealAllBtn.background = "#2a251a";
-    revealAllBtn.fontSize = 13;
-    revealAllBtn.paddingTop = "4px";
-    revealAllBtn.cornerRadius = 4;
+    // ---- Fog of war ----
+    Gui._addHeader(panel, "FOG OF WAR", P);
+    var revealAllBtn = Gui._inkButton("revealAll", "Reveal All", P);
     revealAllBtn.onPointerClickObservable.add(function () {
       envHandles.fogTex.revealAll();
     });
     panel.addControl(revealAllBtn);
 
-    var hideAllBtn = BABYLON.GUI.Button.CreateSimpleButton("hideAll", "Hide All");
-    hideAllBtn.width = "200px";
-    hideAllBtn.height = "34px";
-    hideAllBtn.color = "#cdbf8e";
-    hideAllBtn.background = "#2a251a";
-    hideAllBtn.fontSize = 13;
-    hideAllBtn.paddingTop = "4px";
-    hideAllBtn.paddingBottom = "6px";
-    hideAllBtn.cornerRadius = 4;
+    var hideAllBtn = Gui._inkButton("hideAll", "Hide All", P);
     hideAllBtn.onPointerClickObservable.add(function () {
       envHandles.fogTex.hideAll();
     });
     panel.addControl(hideAllBtn);
 
-    Gui._addSeparator(panel);
+    Gui._addSeparator(panel, P);
 
     // ---- Token roster ----
-    var rosterHeader = new BABYLON.GUI.TextBlock();
-    rosterHeader.text = "TOKENS";
-    rosterHeader.height = "22px";
-    rosterHeader.fontSize = 11;
-    rosterHeader.color = "#6f6a52";
-    rosterHeader.paddingLeft = "10px";
-    panel.addControl(rosterHeader);
-
+    Gui._addHeader(panel, "TOKENS", P);
     cfg.presets.forEach(function (preset) {
       var row = new BABYLON.GUI.StackPanel();
       row.isVertical = false;
-      row.height = "36px";
-      row.width = "210px";
+      row.height = "34px";
+      row.width = "220px";
       row.paddingBottom = "4px";
 
-      var swatch = new BABYLON.GUI.Rectangle();
-      swatch.width = "20px";
-      swatch.height = "20px";
+      // Wax seal swatch (circle)
+      var swatch = new BABYLON.GUI.Ellipse();
+      swatch.width = "22px";
+      swatch.height = "22px";
       swatch.background = preset.color;
-      swatch.cornerRadius = 10;
-      swatch.marginLeft = "6px";
-      swatch.marginRight = "8px";
-      swatch.thickness = 0;
+      swatch.color = P.ink;
+      swatch.thickness = 1.5;
+      swatch.marginLeft = "8px";
+      swatch.marginRight = "10px";
       row.addControl(swatch);
 
       var label = new BABYLON.GUI.TextBlock();
       label.text = preset.name;
       label.width = "120px";
       label.height = "28px";
-      label.fontSize = 13;
-      label.color = "#cdbf8e";
+      label.fontSize = 14;
+      label.color = P.ink;
+      label.fontFamily = "Georgia, serif";
       label.textHorizontalAlignment = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
-      label.paddingTop = "4px";
+      label.paddingTop = "3px";
       row.addControl(label);
 
-      var addBtn = BABYLON.GUI.Button.CreateSimpleButton("add_" + preset.name, "+");
-      addBtn.width = "30px";
-      addBtn.height = "28px";
-      addBtn.color = "#0a0a0f";
-      addBtn.background = "#5a8a3a";
-      addBtn.fontSize = 16;
-      addBtn.fontStyle = "bold";
-      addBtn.cornerRadius = 4;
+      var addBtn = Gui._brassButton("add_" + preset.name, "+", P, "30px", "28px", 14);
       addBtn.onPointerClickObservable.add(function () {
-        // Find first empty cell near center
         var cell = cfg.grid.cellSize;
         var n = cfg.grid.cells;
         var placed = false;
         for (var r = 0; r < n && !placed; r++) {
           for (var c = 0; c < n && !placed; c++) {
-            var occupied = VTT.Token.getList().some(function (t) {
-              return t.gx === c && t.gy === r;
-            });
+            var occupied = VTT.Token.getList().some(function (t) { return t.gx === c && t.gy === r; });
             if (!occupied) {
               VTT.Token.create(scene, cfg, preset, c, r, envHandles);
               placed = true;
@@ -185,20 +134,13 @@ VTT.Gui = (function () {
         }
       });
       row.addControl(addBtn);
-
       panel.addControl(row);
     });
 
-    Gui._addSeparator(panel);
+    Gui._addSeparator(panel, P);
 
-    // ---- Camera reset ----
-    var resetBtn = BABYLON.GUI.Button.CreateSimpleButton("resetCam", "Reset Camera");
-    resetBtn.width = "200px";
-    resetBtn.height = "34px";
-    resetBtn.color = "#cdbf8e";
-    resetBtn.background = "#2a251a";
-    resetBtn.fontSize = 13;
-    resetBtn.cornerRadius = 4;
+    // ---- Camera + delete ----
+    var resetBtn = Gui._inkButton("resetCam", "Reset Camera", P);
     resetBtn.onPointerClickObservable.add(function () {
       var cam = scene.activeCamera;
       BABYLON.Animation.CreateAndStartAnimation(
@@ -219,15 +161,9 @@ VTT.Gui = (function () {
     });
     panel.addControl(resetBtn);
 
-    // Delete selected
-    var delBtn = BABYLON.GUI.Button.CreateSimpleButton("delSel", "Delete Selected");
-    delBtn.width = "200px";
-    delBtn.height = "34px";
-    delBtn.color = "#e8c873";
-    delBtn.background = "#5a1a1a";
-    delBtn.fontSize = 13;
-    delBtn.paddingTop = "6px";
-    delBtn.cornerRadius = 4;
+    var delBtn = Gui._inkButton("delSel", "Delete Selected", P);
+    delBtn.background = "rgba(120,60,50,0.85)";
+    delBtn.color = "#f0e0c8";
     delBtn.onPointerClickObservable.add(function () {
       var sel = VTT.Token.getSelected();
       if (sel) VTT.Token.remove(sel);
@@ -238,29 +174,28 @@ VTT.Gui = (function () {
     return ui;
   };
 
-  // Called when token selection changes
   Gui.onTokenSelected = function (token) {
     if (!ui) return;
     if (!token) {
       ui.selLabel.text = "— No token selected —";
-      ui.selLabel.color = "#8a7f5a";
+      ui.selLabel.color = "#6a5a4a";
     } else {
       ui.selLabel.text = "▶ " + token.preset.name + "  (" + token.preset.type + ")\n" +
         "Cell (" + token.gx + ", " + token.gy + ")";
-      ui.selLabel.color = "#ffd24a";
+      ui.selLabel.color = "#3a2a1e";
     }
   };
 
-  // Flash a temporary message
-  Gui.flash = function (msg) {
+  Gui.flash = function (msg, P) {
     if (!ui) return;
     var toast = new BABYLON.GUI.TextBlock();
     toast.text = msg;
     toast.width = "260px";
-    toast.height = "40px";
-    toast.fontSize = 15;
-    toast.color = "#ffd24a";
-    toast.background = "rgba(20,15,8,0.85)";
+    toast.height = "38px";
+    toast.fontSize = 16;
+    toast.color = P ? P.ink : "#3a2a1e";
+    toast.fontFamily = "Georgia, serif";
+    toast.background = "rgba(232,216,184,0.94)";
     toast.paddingTop = "8px";
     toast.horizontalAlignment = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
     toast.verticalAlignment = BABYLON.GUI.Control.VERTICAL_ALIGNMENT_TOP;
@@ -268,22 +203,67 @@ VTT.Gui = (function () {
     ui.advancedTexture.addControl(toast);
     setTimeout(function () {
       BABYLON.Animation.CreateAndStartAnimation(
-        "toastFade", toast, "alpha", 60, 30,
+        "toastFade", toast, "alpha", 60, 25,
         1, 0, BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT, new BABYLON.CubicEase()
       );
-      setTimeout(function () { ui.advancedTexture.removeControl(toast); }, 600);
-    }, 1200);
+      setTimeout(function () { ui.advancedTexture.removeControl(toast); }, 550);
+    }, 1000);
   };
 
-  Gui._addSeparator = function (panel) {
+  // ---- Helpers ----
+  Gui._addSeparator = function (panel, P) {
     var sep = new BABYLON.GUI.Rectangle();
     sep.height = "1px";
-    sep.width = "210px";
-    sep.background = "#3a3520";
+    sep.width = "220px";
+    sep.background = "rgba(58,42,28,0.25)";
     sep.thickness = 0;
     sep.marginTop = "6px";
     sep.marginBottom = "8px";
     panel.addControl(sep);
+  };
+
+  Gui._addHeader = function (panel, text, P) {
+    var h = new BABYLON.GUI.TextBlock();
+    h.text = text;
+    h.height = "20px";
+    h.fontSize = 10;
+    h.color = P.inkLight;
+    h.fontFamily = "Georgia, serif";
+    h.paddingLeft = "10px";
+    h.paddingBottom = "4px";
+    panel.addControl(h);
+  };
+
+  // Brass button — sharp corners, gold fill, dark ink text
+  Gui._brassButton = function (name, text, P, w, h, fs) {
+    var btn = BABYLON.GUI.Button.CreateSimpleButton(name, text);
+    btn.width = w || "210px";
+    btn.height = h || "38px";
+    btn.color = "#3a2a1e";
+    btn.background = P.brass;
+    btn.fontSize = fs || 15;
+    btn.fontFamily = "Georgia, serif";
+    btn.fontStyle = "bold";
+    btn.cornerRadius = 0; // sharp corners
+    btn.paddingTop = "4px";
+    btn.paddingBottom = "4px";
+    return btn;
+  };
+
+  // Ink button — transparent with ink border, serif text
+  Gui._inkButton = function (name, text, P) {
+    var btn = BABYLON.GUI.Button.CreateSimpleButton(name, text);
+    btn.width = "210px";
+    btn.height = "34px";
+    btn.color = P.ink;
+    btn.background = "rgba(58,42,28,0.05)";
+    btn.fontSize = 14;
+    btn.fontFamily = "Georgia, serif";
+    btn.cornerRadius = 0;
+    btn.thickness = 1.5;
+    btn.paddingTop = "3px";
+    btn.paddingBottom = "3px";
+    return btn;
   };
 
   return Gui;

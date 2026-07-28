@@ -1,4 +1,4 @@
-// token.js — VTT tokens: cylinder body, emissive ring, drag with grid snap, selection halo, torch light
+// token.js — BoxIt: wax seal tokens, brass ring, ink selection circle. NO glow, NO emissive.
 VTT.Token = (function () {
   var Token = {};
   var tokens = [];
@@ -9,153 +9,172 @@ VTT.Token = (function () {
   Token.getSelected = function () { return selectedToken; };
   Token.setOnSelect = function (cb) { onSelectCallback = cb; };
 
-  // Convert hex string to BABYLON.Color3
   function hexToColor3(hex) {
-    var r = parseInt(hex.substr(1, 2), 16) / 255;
-    var g = parseInt(hex.substr(3, 2), 16) / 255;
-    var b = parseInt(hex.substr(5, 2), 16) / 255;
-    return new BABYLON.Color3(r, g, b);
+    return BABYLON.Color3.FromHexString(hex);
   }
 
-  // Create a token at a given grid cell (gx, gy)
+  // Create a wax-seal style token at grid cell (gx, gy)
   Token.create = function (scene, cfg, preset, gx, gy, envHandles) {
     var cell = cfg.grid.cellSize;
     var n = cfg.grid.cells;
     var halfMap = (cell * n) / 2;
     var worldX = gx * cell - halfMap + cell / 2;
     var worldZ = gy * cell - halfMap + cell / 2;
-
     var color3 = hexToColor3(preset.color);
+    var P = cfg.paper;
 
-    // Root transform node
     var root = new BABYLON.TransformNode("tokenRoot_" + preset.name, scene);
     root.position.set(worldX, 0, worldZ);
 
-    // Base disc (slightly above ground)
+    // ---- Wax seal base: flat cylinder with irregular edge (wax drip) ----
     var base = BABYLON.MeshBuilder.CreateCylinder("tokenBase_" + preset.name, {
-      diameter: cell * 0.72, height: cell * 0.1, tessellation: 32,
+      diameter: cell * 0.72, height: cell * 0.08, tessellation: 24,
     }, scene);
     base.parent = root;
-    base.position.y = cell * 0.05;
+    base.position.y = cell * 0.04;
     base.receiveShadows = true;
 
     var baseMat = new BABYLON.StandardMaterial("tokenBaseMat_" + preset.name, scene);
-    baseMat.diffuseColor = color3.scale(0.55);
-    baseMat.specularColor = new BABYLON.Color3(0.4, 0.4, 0.4);
-    baseMat.specularPower = 64;
+    baseMat.diffuseColor = color3;
+    baseMat.specularColor = new BABYLON.Color3(0.15, 0.1, 0.08);
+    baseMat.specularPower = 12; // wax: low gloss
+    baseMat.emissiveColor = color3.scale(0.03); // very faint, just to avoid pure black in shadow
     base.material = baseMat;
 
-    // Pillar body (the token "figurine")
-    var body = BABYLON.MeshBuilder.CreateCylinder("tokenBody_" + preset.name, {
-      diameterTop: cell * 0.28, diameterBottom: cell * 0.4, height: cell * 0.85, tessellation: 16,
+    // ---- Brass ring around the seal (thin torus, sharp) ----
+    var ring = BABYLON.MeshBuilder.CreateTorus("tokenRing_" + preset.name, {
+      diameter: cell * 0.75, thickness: cell * 0.025, tessellation: 32,
+    }, scene);
+    ring.parent = root;
+    ring.position.y = cell * 0.09;
+    ring.isPickable = false;
+
+    var ringMat = new BABYLON.StandardMaterial("tokenRingMat_" + preset.name, scene);
+    ringMat.diffuseColor = hexToColor3(P.brass);
+    ringMat.specularColor = hexToColor3("#d0a840");
+    ringMat.specularPower = 96;
+    ringMat.emissiveColor = hexToColor3(P.brassD).scale(0.1);
+    ring.material = ringMat;
+
+    // ---- Wax body: dome on top of base (the seal embossment) ----
+    var body = BABYLON.MeshBuilder.CreateSphere("tokenBody_" + preset.name, {
+      diameter: cell * 0.5, segments: 12,
     }, scene);
     body.parent = root;
-    body.position.y = cell * 0.1 + cell * 0.425;
+    body.position.y = cell * 0.08 + cell * 0.12;
+    body.scaling.y = 0.45; // flatten to dome
     body.receiveShadows = true;
     envHandles.shadowGen.addShadowCaster(body);
 
     var bodyMat = new BABYLON.StandardMaterial("tokenBodyMat_" + preset.name, scene);
-    bodyMat.diffuseColor = color3;
-    bodyMat.specularColor = new BABYLON.Color3(0.6, 0.55, 0.5);
-    bodyMat.specularPower = 96;
-    bodyMat.emissiveColor = color3.scale(0.18);
+    bodyMat.diffuseColor = color3.scale(0.85);
+    bodyMat.specularColor = new BABYLON.Color3(0.2, 0.15, 0.1);
+    bodyMat.specularPower = 16;
     body.material = bodyMat;
 
-    // Emissive ring (glow layer picks this up)
-    var ring = BABYLON.MeshBuilder.CreateTorus("tokenRing_" + preset.name, {
-      diameter: cell * 0.78, thickness: cell * 0.06, tessellation: 48,
+    // ---- Ink initial letter on top of the seal (DynamicTexture on a plane) ----
+    var letterTex = new BABYLON.DynamicTexture("letterTex_" + preset.name, 128, scene, false);
+    var lctx = letterTex.getContext();
+    lctx.clearRect(0, 0, 128, 128);
+    lctx.fillStyle = "rgba(40,28,18,0.85)";
+    lctx.font = "bold 72px Georgia, 'Times New Roman', serif";
+    lctx.textAlign = "center";
+    lctx.textBaseline = "middle";
+    lctx.fillText(preset.name.charAt(0).toUpperCase(), 64, 64);
+    letterTex.hasAlpha = true;
+    letterTex.update();
+
+    var letterPlane = BABYLON.MeshBuilder.CreatePlane("letter_" + preset.name, {
+      width: cell * 0.35, height: cell * 0.35,
     }, scene);
-    ring.parent = root;
-    ring.position.y = cell * 0.12;
-    ring.isPickable = false;
+    letterPlane.parent = root;
+    letterPlane.position.y = cell * 0.08 + cell * 0.24;
+    letterPlane.rotation.x = Math.PI / 2; // lie flat
+    letterPlane.isPickable = false;
 
-    var ringMat = new BABYLON.StandardMaterial("tokenRingMat_" + preset.name, scene);
-    ringMat.emissiveColor = color3;
-    ringMat.diffuseColor = new BABYLON.Color3(0, 0, 0);
-    ringMat.specularColor = new BABYLON.Color3(0, 0, 0);
-    ring.material = ringMat;
+    var letterMat = new BABYLON.StandardMaterial("letterMat_" + preset.name, scene);
+    letterMat.diffuseTexture = letterTex;
+    letterMat.diffuseTexture.hasAlpha = true;
+    letterMat.useAlphaFromDiffuseTexture = true;
+    letterMat.emissiveColor = new BABYLON.Color3(0.15, 0.1, 0.06); // faint ink glow so it's readable
+    letterMat.specularColor = new BABYLON.Color3(0, 0, 0);
+    letterMat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+    letterPlane.material = letterMat;
 
-    // Top cap (small dome)
-    var cap = BABYLON.MeshBuilder.CreateSphere("tokenCap_" + preset.name, {
-      diameter: cell * 0.3, segments: 12,
+    // ---- Selection circle (ink ring drawn on ground, hidden until selected) ----
+    var selTex = new BABYLON.DynamicTexture("selTex_" + preset.name, 256, scene, false);
+    selTex.hasAlpha = true;
+    var sctx = selTex.getContext();
+    sctx.clearRect(0, 0, 256, 256);
+    sctx.strokeStyle = "rgba(58,42,28,0.85)";
+    sctx.lineWidth = 3;
+    sctx.beginPath();
+    sctx.arc(128, 128, 110, 0, Math.PI * 2);
+    sctx.stroke();
+    // Dashed inner ring
+    sctx.setLineDash([6, 6]);
+    sctx.lineWidth = 1.5;
+    sctx.beginPath();
+    sctx.arc(128, 128, 96, 0, Math.PI * 2);
+    sctx.stroke();
+    selTex.update();
+
+    var selPlane = BABYLON.MeshBuilder.CreatePlane("selPlane_" + preset.name, {
+      width: cell * 0.95, height: cell * 0.95,
     }, scene);
-    cap.parent = root;
-    cap.position.y = cell * 0.1 + cell * 0.85 + cell * 0.05;
-    cap.scaling.y = 0.5;
-    cap.isPickable = false;
-    var capMat = new BABYLON.StandardMaterial("tokenCapMat_" + preset.name, scene);
-    capMat.diffuseColor = color3.scale(0.8);
-    capMat.emissiveColor = color3.scale(0.25);
-    capMat.specularColor = new BABYLON.Color3(0.7, 0.7, 0.7);
-    capMat.specularPower = 128;
-    cap.material = capMat;
+    selPlane.parent = root;
+    selPlane.position.y = 0.03;
+    selPlane.rotation.x = Math.PI / 2;
+    selPlane.isVisible = false;
+    selPlane.isPickable = false;
 
-    // Selection halo (torus, hidden until selected)
-    var halo = BABYLON.MeshBuilder.CreateTorus("tokenHalo_" + preset.name, {
-      diameter: cell * 0.95, thickness: cell * 0.04, tessellation: 48,
-    }, scene);
-    halo.parent = root;
-    halo.position.y = cell * 0.02;
-    halo.isVisible = false;
-    halo.isPickable = false;
-    var haloMat = new BABYLON.StandardMaterial("haloMat_" + preset.name, scene);
-    haloMat.emissiveColor = hexToColor3(cfg.colors.select);
-    haloMat.diffuseColor = new BABYLON.Color3(0, 0, 0);
-    halo.material = haloMat;
+    var selMat = new BABYLON.StandardMaterial("selMat_" + preset.name, scene);
+    selMat.diffuseTexture = selTex;
+    selMat.diffuseTexture.hasAlpha = true;
+    selMat.useAlphaFromDiffuseTexture = true;
+    selMat.emissiveColor = new BABYLON.Color3(0.1, 0.07, 0.04);
+    selMat.specularColor = new BABYLON.Color3(0, 0, 0);
+    selMat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+    selPlane.material = selMat;
 
-    // ---- PointerDragBehavior: drag on the ground plane, snap to grid ----
+    // ---- Drag behavior (snap to grid on release) ----
     var drag = new BABYLON.PointerDragBehavior({
       dragPlaneNormal: new BABYLON.Vector3(0, 1, 0),
     });
     drag.useObjectOrientationForDragging = false;
     drag.moveAttached = true;
 
-    var draggingActive = false;
     drag.onDragStartObservable.add(function () {
-      draggingActive = true;
       Token.select(scene, cfg, root, envHandles);
     });
-    drag.onDragObservable.add(function (evt) {
-      // live drag — no snap yet
-    });
     drag.onDragEndObservable.add(function () {
-      draggingActive = false;
-      // Snap root to nearest grid cell
       var snapped = VTT.Grid.snapToGrid(root.position, cell, n);
-      // Animate to snapped position
-      var anim = BABYLON.Animation.CreateAndStartAnimation(
+      BABYLON.Animation.CreateAndStartAnimation(
         "snap_" + preset.name,
-        root, "position", 60, 12,
+        root, "position", 60, 10,
         root.position.clone(),
         new BABYLON.Vector3(snapped.x, 0, snapped.z),
         BABYLON.Animation.ANIMATIONLOOPMODE_CONSTANT,
         new BABYLON.CubicEase()
       );
-      // Reveal fog around new cell
       setTimeout(function () {
         if (envHandles.fogTex && envHandles.fogTex.revealCircle) {
           envHandles.fogTex.revealCircle(snapped.gx, snapped.gy, 2);
         }
-      }, 180);
+      }, 160);
     });
 
     base.addBehavior(drag);
-    body.addBehavior(drag); // either part can be grabbed
+    body.addBehavior(drag);
 
-    // Pointer hover cursor
+    // Hover cursor + click to select
     base.actionManager = new BABYLON.ActionManager(scene);
     base.actionManager.registerAction(new BABYLON.ExecuteCodeAction(
-      BABYLON.ActionManager.OnPointerOverTrigger, function () {
-        scene.cursor = "grab";
-      }
+      BABYLON.ActionManager.OnPointerOverTrigger, function () { scene.cursor = "grab"; }
     ));
     base.actionManager.registerAction(new BABYLON.ExecuteCodeAction(
-      BABYLON.ActionManager.OnPointerOutTrigger, function () {
-        scene.cursor = "default";
-      }
+      BABYLON.ActionManager.OnPointerOutTrigger, function () { scene.cursor = "default"; }
     ));
-
-    // click to select (without dragging)
     base.actionManager.registerAction(new BABYLON.ExecuteCodeAction(
       BABYLON.ActionManager.OnPickTrigger, function () {
         Token.select(scene, cfg, root, envHandles);
@@ -163,43 +182,30 @@ VTT.Token = (function () {
     ));
 
     var t = {
-      root: root,
-      base: base,
-      body: body,
-      ring: ring,
-      cap: cap,
-      halo: halo,
-      preset: preset,
-      gx: gx,
-      gy: gy,
-      color3: color3,
+      root: root, base: base, body: body, ring: ring,
+      letterPlane: letterPlane, selPlane: selPlane,
+      preset: preset, gx: gx, gy: gy, color3: color3,
     };
     tokens.push(t);
 
-    // Reveal fog around starting cell
     if (envHandles.fogTex && envHandles.fogTex.revealCircle) {
       envHandles.fogTex.revealCircle(gx, gy, 2);
     }
-
     return t;
   };
 
-  // Select a token (show halo, deselect previous, notify GUI)
   Token.select = function (scene, cfg, root, envHandles) {
-    // deselect previous
-    if (selectedToken) {
-      selectedToken.halo.isVisible = false;
-    }
+    if (selectedToken) selectedToken.selPlane.isVisible = false;
     var t = tokens.find(function (tok) { return tok.root === root; });
     if (t) {
       selectedToken = t;
-      t.halo.isVisible = true;
-      // pulse animation on the halo
-      var scaleAnim = BABYLON.Animation.CreateAndStartAnimation(
-        "haloPulse_" + t.preset.name,
-        t.halo, "scaling", 60, 30,
+      t.selPlane.isVisible = true;
+      // subtle pulse on the ink ring
+      BABYLON.Animation.CreateAndStartAnimation(
+        "selPulse_" + t.preset.name,
+        t.selPlane, "scaling", 60, 24,
         new BABYLON.Vector3(1, 1, 1),
-        new BABYLON.Vector3(1.15, 1.15, 1.15),
+        new BABYLON.Vector3(1.08, 1.08, 1.08),
         BABYLON.Animation.ANIMATIONLOOPMODE_YOYO,
         new BABYLON.SineEase()
       );
@@ -209,21 +215,16 @@ VTT.Token = (function () {
 
   Token.deselectAll = function () {
     if (selectedToken) {
-      selectedToken.halo.isVisible = false;
+      selectedToken.selPlane.isVisible = false;
       selectedToken = null;
     }
     if (onSelectCallback) onSelectCallback(null);
   };
 
-  // Delete a token
   Token.remove = function (t) {
     if (!t) return;
-    t.base.dispose();
-    t.body.dispose();
-    t.ring.dispose();
-    t.cap.dispose();
-    t.halo.dispose();
-    t.root.dispose();
+    t.base.dispose(); t.body.dispose(); t.ring.dispose();
+    t.letterPlane.dispose(); t.selPlane.dispose(); t.root.dispose();
     var idx = tokens.indexOf(t);
     if (idx >= 0) tokens.splice(idx, 1);
     if (selectedToken === t) selectedToken = null;
